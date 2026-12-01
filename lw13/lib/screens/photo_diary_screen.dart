@@ -1,13 +1,13 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../models/diary_entry.dart';
 import '../services/diary_storage.dart';
+import '../services/photo_store.dart';
+import 'camera_screen.dart';
 
 class PhotoDiaryScreen extends StatefulWidget {
   const PhotoDiaryScreen({super.key});
@@ -39,6 +39,12 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
     super.dispose();
   }
 
+  /// image_picker opens a camera only on Android and iOS.
+  bool get _isPhone =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   Future<void> _loadEntries() async {
     final entries = await _storage.loadEntries();
     if (!mounted) return;
@@ -46,6 +52,16 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
   }
 
   Future<void> _takePhoto() async {
+    if (!_isPhone) {
+      // Computers and browsers use the live webcam screen.
+      final photo = await Navigator.push<XFile>(
+        context,
+        MaterialPageRoute(builder: (_) => const CameraScreen()),
+      );
+      if (photo != null) await _usePhoto(photo);
+      return;
+    }
+
     final permission = await Permission.camera.request();
     if (!permission.isGranted) {
       if (permission.isPermanentlyDenied) {
@@ -60,7 +76,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
   }
 
   Future<void> _pickFromGallery() async {
-    // The native photo picker handles access to the selected image.
+    // The native photo picker (or file dialog) handles access to the image.
     await _pickImage(ImageSource.gallery);
   }
 
@@ -71,30 +87,24 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
         imageQuality: 80,
         maxWidth: 1080,
       );
-      if (image == null) return;
+      if (image != null) await _usePhoto(image);
+    } catch (error) {
+      _showMessage('Could not select photo: $error');
+    }
+  }
 
-      final appDir = await getApplicationDocumentsDirectory();
-      final photoDir = Directory('${appDir.path}/diary_photos');
-      if (!await photoDir.exists()) {
-        await photoDir.create(recursive: true);
-      }
-
-      final extension = image.path.contains('.')
-          ? image.path.substring(image.path.lastIndexOf('.'))
-          : '.jpg';
-      final savedPath =
-          '${photoDir.path}/photo_${DateTime.now().microsecondsSinceEpoch}$extension';
-      final savedFile = await File(image.path).copy(savedPath);
-
+  Future<void> _usePhoto(XFile photo) async {
+    try {
+      final savedPath = await PhotoStore.save(photo);
       if (!mounted) return;
       setState(() {
-        _photoPath = savedFile.path;
+        _photoPath = savedPath;
         _position = null;
       });
 
       await _fetchLocation();
     } catch (error) {
-      _showMessage('Could not select photo: $error');
+      _showMessage('Could not load photo: $error');
     }
   }
 
@@ -104,7 +114,9 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        if (mounted) {
+        if (kIsWeb) {
+          _showMessage('Location is unavailable. Enable it in your browser and system settings.');
+        } else if (mounted) {
           await showDialog<void>(
             context: context,
             builder: (dialogContext) => AlertDialog(
@@ -141,7 +153,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
 
       if (permission == LocationPermission.deniedForever) {
         _showMessage('Location permission permanently denied. Open app settings to enable it.');
-        await Geolocator.openAppSettings();
+        if (!kIsWeb) await Geolocator.openAppSettings();
         return;
       }
 
@@ -189,7 +201,15 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
     );
 
     final updated = [entry, ..._entries];
-    await _storage.saveEntries(updated);
+    try {
+      await _storage.saveEntries(updated);
+    } catch (error) {
+      // Browser storage is small, so saving can fail there.
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      _showMessage('Could not save the entry: $error');
+      return;
+    }
 
     if (!mounted) return;
     setState(() {
@@ -215,6 +235,18 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
         '${two(date.hour)}:${two(date.minute)}:${two(date.second)}';
   }
 
+  Widget _thumbnail(String path) {
+    final image = PhotoStore.imageFor(path);
+    if (image == null) {
+      return const SizedBox(
+        width: 76,
+        height: 76,
+        child: Icon(Icons.broken_image_outlined),
+      );
+    }
+    return Image(image: image, width: 76, height: 76, fit: BoxFit.cover);
+  }
+
   Widget _infoRow(IconData icon, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -231,6 +263,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final preview = _photoPath == null ? null : PhotoStore.imageFor(_photoPath!);
     return Scaffold(
       appBar: AppBar(
         title: const Text('📸 Narxoz Photo Journal'),
@@ -249,8 +282,8 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                 border: Border.all(color: Colors.blueGrey.shade100),
               ),
               clipBehavior: Clip.antiAlias,
-              child: _photoPath != null && File(_photoPath!).existsSync()
-                  ? Image.file(File(_photoPath!), fit: BoxFit.cover)
+              child: preview != null
+                  ? Image(image: preview, fit: BoxFit.cover)
                   : const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -344,13 +377,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                     contentPadding: const EdgeInsets.all(10),
                     leading: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: File(entry.imagePath).existsSync()
-                          ? Image.file(File(entry.imagePath), width: 76, height: 76, fit: BoxFit.cover)
-                          : const SizedBox(
-                              width: 76,
-                              height: 76,
-                              child: Icon(Icons.broken_image_outlined),
-                            ),
+                      child: _thumbnail(entry.imagePath),
                     ),
                     title: Text(entry.caption, style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(

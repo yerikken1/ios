@@ -11,6 +11,11 @@ Flutter application for Laboratory Work 13: Multimedia and Device Hardware Featu
 - Local photo copies and offline diary metadata persistence
 - Scrollable diary feed with thumbnails, captions, coordinates and timestamps
 
+## Computers and browsers
+- Windows and web (Edge/Chrome): **Take Photo** opens a live webcam preview.
+- **Gallery** opens the file dialog.
+- In the browser, photos are kept in browser storage, which holds only a limited number of entries.
+
 ## Test / run
 
 Open this folder in VS Code, then run:
