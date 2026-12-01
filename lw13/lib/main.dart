@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/photo_diary_screen.dart';
+import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,13 +13,9 @@ class PhotoDiaryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Narxoz Photo Journal',
+      title: 'Narxoz Journal',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF315C9B)),
-        scaffoldBackgroundColor: const Color(0xFFF5F7FB),
-      ),
+      theme: journalTheme(),
       home: const PhotoDiaryScreen(),
     );
   }

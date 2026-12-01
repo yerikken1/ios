@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../auth/auth_cubit.dart';
 import '../auth/auth_state.dart';
+import '../theme.dart';
 import 'catalog_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -27,8 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Narxoz Login'),
-        centerTitle: true,
+        title: const Text('Narxoz Journal'),
       ),
       body: BlocConsumer<AuthCubit, AuthState>(
         listener: (context, state) {
@@ -36,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: Colors.red,
+                backgroundColor: journalRed,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -59,18 +59,14 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.school,
-                  size: 80,
-                  color: Colors.blue,
-                ),
-                const SizedBox(height: 30),
                 const Text(
-                  'Welcome to Narxoz',
-                  style: TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'Hello again',
+                  style: TextStyle(fontSize: 34, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Sign in with your university email.',
+                  style: TextStyle(fontSize: 16, fontStyle: FontStyle.italic),
                 ),
                 const SizedBox(height: 30),
                 TextField(
@@ -78,8 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
                     labelText: 'Email',
-                    prefixIcon: Icon(Icons.email),
-                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.mail_outline),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -88,15 +83,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: Icon(Icons.lock),
-                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.lock_outline),
                   ),
                 ),
                 const SizedBox(height: 30),
                 SizedBox(
                   width: double.infinity,
                   height: 50,
-                  child: ElevatedButton(
+                  child: FilledButton(
                     onPressed: isLoading
                         ? null
                         : () {
@@ -109,12 +103,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? const CircularProgressIndicator(
                             color: Colors.white,
                           )
-                        : const Text('LOGIN'),
+                        : const Text('Sign in'),
                   ),
                 ),
                 const SizedBox(height: 20),
                 const Text(
-                  'Test account:\nstudent@narxoz.kz\nPassword: 123456',
+                  'For testing: student@narxoz.kz, password 123456',
                   textAlign: TextAlign.center,
                 ),
               ],

@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../models/diary_entry.dart';
 import '../services/diary_storage.dart';
 import '../services/photo_store.dart';
+import '../theme.dart';
 import 'camera_screen.dart';
 
 class PhotoDiaryScreen extends StatefulWidget {
@@ -219,7 +220,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
       _captionController.clear();
       _isSaving = false;
     });
-    _showMessage('Entry saved to your offline diary.');
+    _showMessage('Saved to your journal.');
   }
 
   void _showMessage(String message) {
@@ -266,8 +267,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
     final preview = _photoPath == null ? null : PhotoStore.imageFor(_photoPath!);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('📸 Narxoz Photo Journal'),
-        centerTitle: true,
+        title: const Text('Narxoz Journal'),
       ),
       body: SafeArea(
         child: ListView(
@@ -276,25 +276,22 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
             Container(
               height: 220,
               width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.blueGrey.shade50,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.blueGrey.shade100),
-              ),
+              decoration: BoxDecoration(border: Border.all(color: journalBlack)),
               clipBehavior: Clip.antiAlias,
               child: preview != null
                   ? Image(image: preview, fit: BoxFit.cover)
                   : const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.add_a_photo_outlined, size: 58, color: Colors.blueGrey),
+                        Icon(Icons.add_a_photo_outlined, size: 52, color: journalRed),
                         SizedBox(height: 10),
-                        Text('Your captured photo will appear here'),
+                        Text('Your photo goes here', style: TextStyle(fontStyle: FontStyle.italic)),
                       ],
                     ),
             ),
             const SizedBox(height: 14),
             Card(
+              margin: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -336,7 +333,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                 icon: _isGettingLocation
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.my_location),
-                label: Text(_isGettingLocation ? 'Fetching GPS...' : 'Fetch Current GPS Location'),
+                label: Text(_isGettingLocation ? 'Finding you...' : 'Find my location'),
               ),
             ),
             const SizedBox(height: 16),
@@ -345,9 +342,8 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
               maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'Caption',
-                hintText: 'e.g. Campus Quad at Narxoz',
+                hintText: 'e.g. Lunch break in the campus yard',
                 prefixIcon: Icon(Icons.edit_note),
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -356,17 +352,17 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
               child: FilledButton.icon(
                 onPressed: _isSaving ? null : _saveEntry,
                 icon: const Icon(Icons.save),
-                label: Text(_isSaving ? 'Saving...' : 'SAVE ENTRY TO DIARY'),
+                label: Text(_isSaving ? 'Saving...' : 'Save to journal'),
               ),
             ),
             const SizedBox(height: 24),
-            Text('📜 Diary Entries (${_entries.length})',
+            Text('Entries (${_entries.length})',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             if (_entries.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: Center(child: Text('No diary entries yet. Capture your first moment!')),
+                child: Center(child: Text('Nothing written down yet.', style: TextStyle(fontStyle: FontStyle.italic))),
               )
             else
               ..._entries.map(
@@ -376,7 +372,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(10),
                     leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.zero,
                       child: _thumbnail(entry.imagePath),
                     ),
                     title: Text(entry.caption, style: const TextStyle(fontWeight: FontWeight.bold)),

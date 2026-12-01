@@ -22,7 +22,7 @@ class CatalogScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Product Catalog'),
+        title: const Text('Narxoz Journal'),
         actions: [
           BlocBuilder<CartBloc, CartState>(
             builder: (context, state) {
@@ -38,7 +38,7 @@ class CatalogScreen extends StatelessWidget {
                 icon: Badge(
                   isLabelVisible: state.count > 0,
                   label: Text('${state.count}'),
-                  child: const Icon(Icons.shopping_cart),
+                  child: const Icon(Icons.shopping_bag_outlined),
                 ),
               );
             },
@@ -48,30 +48,34 @@ class CatalogScreen extends StatelessWidget {
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(12),
-        itemCount: products.length,
+        itemCount: products.length + 1,
         itemBuilder: (context, index) {
-          final product = products[index];
+          if (index == 0) {
+            return const Padding(
+              padding: EdgeInsets.fromLTRB(4, 8, 4, 16),
+              child: Text(
+                'Things for study',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              ),
+            );
+          }
+          final product = products[index - 1];
 
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
             child: ListTile(
-              leading: const Icon(
-                Icons.shopping_bag,
-                size: 40,
-                color: Colors.blue,
-              ),
               title: Text(
                 product.name,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               subtitle: Text('${product.price.toStringAsFixed(0)} ₸'),
-              trailing: ElevatedButton(
+              trailing: FilledButton(
                 onPressed: () {
                   context.read<CartBloc>().add(AddProductEvent(product));
 
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('${product.name} added to cart'),
+                      content: Text('${product.name} is in your cart'),
                       duration: const Duration(seconds: 1),
                     ),
                   );

@@ -11,5 +11,6 @@ void main() {
 
     expect(find.text('Take Photo'), findsOneWidget);
     expect(find.text('Gallery'), findsOneWidget);
+    expect(find.text('Narxoz Journal'), findsOneWidget);
   });
 }
